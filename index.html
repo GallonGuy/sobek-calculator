@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sobek Price Calculator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f13;
+    --surface: #17171e;
+    --surface2: #1e1e28;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #e8e6f0;
+    --muted: #7a7890;
+    --hint: #4a4860;
+    --blue-fill: #1a2e4a;
+    --blue-border: #2d6ab4;
+    --blue-text: #7ec4f8;
+    --blue-label: #b8dbfd;
+    --coral-fill: #3a1c10;
+    --coral-border: #a34520;
+    --coral-text: #f4956a;
+    --coral-label: #fbbfa0;
+    --accent: #4f8de4;
+    --price-color: #e8e6f0;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --mono: 'Cascadia Code', 'Fira Code', 'Courier New', monospace;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem 3rem;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 600px;
+  }
+
+  /* Header */
+  .header {
+    margin-bottom: 2rem;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #1a4a8a 0%, #0d2a55 100%);
+    border: 1px solid #2d6ab4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Price card */
+  .price-card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .price-left {}
+  .price-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .price-value {
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.03em;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+  .price-unit {
+    font-size: 18px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .formula {
+    font-size: 12px;
+    color: var(--hint);
+    font-family: var(--mono);
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+  .price-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .count-badge {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .count-badge.full {
+    border-color: var(--coral-border);
+    color: var(--coral-text);
+    background: var(--coral-fill);
+  }
+  .reset-btn {
+    font-size: 12px;
+    padding: 5px 14px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: var(--font);
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .reset-btn:hover {
+    background: var(--surface2);
+    border-color: var(--border2);
+    color: var(--text);
+  }
+
+  /* Active tags */
+  .active-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 28px;
+    margin-bottom: 1rem;
+  }
+  .tag {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--blue-border);
+    background: var(--blue-fill);
+    color: var(--blue-label);
+  }
+  .tag.neg { border-color: var(--coral-border); background: var(--coral-fill); color: var(--coral-label); }
+  .no-tags { font-size: 12px; color: var(--hint); line-height: 28px; }
+
+  /* Limit message */
+  .limit-msg {
+    font-size: 12px;
+    color: var(--coral-text);
+    min-height: 18px;
+    margin-bottom: 8px;
+  }
+
+  /* Section */
+  .section-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  /* Stat grids */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 1.25rem;
+  }
+  .neg-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-bottom: 2rem;
+  }
+
+  /* Stat buttons */
+  .stat-btn {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    background: var(--surface);
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .stat-btn:hover:not(.locked):not(.selected) {
+    background: var(--surface2);
+    border-color: var(--border2);
+  }
+  .stat-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    display: block;
+    margin-bottom: 4px;
+  }
+  .stat-mult {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .stat-btn.selected {
+    background: var(--blue-fill);
+    border-color: var(--blue-border);
+  }
+  .stat-btn.selected .stat-name { color: var(--blue-label); }
+  .stat-btn.selected .stat-mult { color: var(--blue-text); }
+
+  .stat-btn.neg-btn.selected {
+    background: var(--coral-fill);
+    border-color: var(--coral-border);
+  }
+  .stat-btn.neg-btn.selected .stat-name { color: var(--coral-label); }
+  .stat-btn.neg-btn.selected .stat-mult { color: var(--coral-text); }
+
+  .stat-btn.locked {
+    opacity: 0.25;
+    cursor: not-allowed;
+  }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin-bottom: 1.25rem; }
+
+  /* Footer */
+  .footer { font-size: 11px; color: var(--hint); text-align: center; }
+
+  @media (max-width: 400px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .price-value { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">🐊</div>
+      <h1>Sobek Price Calculator</h1>
+    </div>
+    <div class="subtitle">Select up to 3 positive stats and 1 negative to get a suggested riven price.</div>
+  </div>
+
+  <div class="price-card">
+    <div class="price-left">
+      <div class="price-label">Suggested Price</div>
+      <div class="price-row">
+        <span class="price-value" id="price-out">100</span>
+        <span class="price-unit">pt</span>
+      </div>
+      <div class="formula" id="formula-out">base: 100</div>
+    </div>
+    <div class="price-right">
+      <span class="count-badge" id="count-badge">0 / 3 positives</span>
+      <button class="reset-btn" onclick="resetAll()">Reset</button>
+    </div>
+  </div>
+
+  <div class="active-tags" id="active-tags">
+    <span class="no-tags">No stats selected</span>
+  </div>
+
+  <div class="limit-msg" id="limit-msg"></div>
+
+  <div class="section-label">Positive Stats</div>
+  <div class="stats-grid" id="pos-grid"></div>
+
+  <div class="divider"></div>
+
+  <div class="section-label">Negative Stat</div>
+  <div class="neg-grid" id="neg-grid"></div>
+
+  <div class="footer">Prices rounded up to the nearest 10pt &nbsp;·&nbsp; Sobek Riven Calculator</div>
+</div>
+
+<script>
+const POSITIVES = [
+  { id: 'ms',  name: 'Multishot',    mult: 1.75 },
+  { id: 'fr',  name: 'Fire Rate',    mult: 1.50 },
+  { id: 'cd',  name: 'Crit Dmg',     mult: 1.50 },
+  { id: 'tx',  name: 'Toxin',        mult: 1.50 },
+  { id: 'cc',  name: 'Crit Chance',  mult: 1.35 },
+  { id: 'dmg', name: 'Damage',       mult: 1.25 },
+];
+const NEGATIVE = { id: 'hn', name: 'Harmless Neg', mult: 1.65 };
+
+let selPos = new Set();
+let selNeg = false;
+
+function buildUI() {
+  const posGrid = document.getElementById('pos-grid');
+  POSITIVES.forEach(s => {
+    const btn = document.createElement('div');
+    btn.className = 'stat-btn';
+    btn.id = 'btn-' + s.id;
+    btn.innerHTML = `<span class="stat-name">${s.name}</span><span class="stat-mult">×${s.mult.toFixed(2)}</span>`;
+    btn.addEventListener('click', () => togglePos(s.id));
+    posGrid.appendChild(btn);
+  });
+
+  const negGrid = document.getElementById('neg-grid');
+  const nbtn = document.createElement('div');
+  nbtn.className = 'stat-btn neg-btn';
+  nbtn.id = 'btn-' + NEGATIVE.id;
+  nbtn.innerHTML = `<span class="stat-name">${NEGATIVE.name}</span><span class="stat-mult">×${NEGATIVE.mult.toFixed(2)}</span>`;
+  nbtn.addEventListener('click', toggleNeg);
+  negGrid.appendChild(nbtn);
+}
+
+function togglePos(id) {
+  if (selPos.has(id)) {
+    selPos.delete(id);
+    document.getElementById('limit-msg').textContent = '';
+  } else {
+    if (selPos.size >= 3) {
+      document.getElementById('limit-msg').textContent = 'Maximum 3 positive stats — deselect one to add another.';
+      return;
+    }
+    selPos.add(id);
+    document.getElementById('limit-msg').textContent = '';
+  }
+  render();
+}
+
+function toggleNeg() {
+  selNeg = !selNeg;
+  render();
+}
+
+function resetAll() {
+  selPos.clear();
+  selNeg = false;
+  document.getElementById('limit-msg').textContent = '';
+  render();
+}
+
+function render() {
+  const posArr = POSITIVES.filter(s => selPos.has(s.id));
+  const posCount = posArr.length;
+
+  POSITIVES.forEach(s => {
+    const btn = document.getElementById('btn-' + s.id);
+    const sel = selPos.has(s.id);
+    btn.classList.toggle('selected', sel);
+    btn.classList.toggle('locked', posCount >= 3 && !sel);
+  });
+
+  const negBtn = document.getElementById('btn-' + NEGATIVE.id);
+  negBtn.classList.toggle('selected', selNeg);
+
+  const badge = document.getElementById('count-badge');
+  badge.textContent = posCount + ' / 3 positives';
+  badge.classList.toggle('full', posCount >= 3);
+
+  let product = 100;
+  const parts = ['100'];
+  posArr.forEach(s => { product *= s.mult; parts.push(s.mult.toFixed(2)); });
+  if (selNeg) { product *= NEGATIVE.mult; parts.push(NEGATIVE.mult.toFixed(2)); }
+
+  const price = Math.ceil(product / 10) * 10;
+  document.getElementById('price-out').textContent = price;
+
+  let formulaStr = parts.join(' × ');
+  if (parts.length > 1) {
+    formulaStr += ' = ' + Math.round(product) + ' → ⌈/10⌉×10 = ' + price;
+  }
+  document.getElementById('formula-out').textContent = formulaStr;
+
+  const tagsEl = document.getElementById('active-tags');
+  tagsEl.innerHTML = '';
+  if (posArr.length === 0 && !selNeg) {
+    tagsEl.innerHTML = '<span class="no-tags">No stats selected</span>';
+  } else {
+    posArr.forEach(s => {
+      const t = document.createElement('span');
+      t.className = 'tag';
+      t.textContent = s.name;
+      tagsEl.appendChild(t);
+    });
+    if (selNeg) {
+      const t = document.createElement('span');
+      t.className = 'tag neg';
+      t.textContent = NEGATIVE.name;
+      tagsEl.appendChild(t);
+    }
+  }
+}
+
+buildUI();
+render();
+</script>
+</body>
+</html>
